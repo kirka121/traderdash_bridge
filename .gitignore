@@ -1,0 +1,3 @@
+# .NET build outputs (rebuild with: dotnet publish -c Release)
+windows/bin/
+windows/obj/

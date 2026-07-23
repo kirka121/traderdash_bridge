@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- WPF is referenced only for the UIAutomationClient/UIAutomationTypes assemblies. -->
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>TraderDashBridge</AssemblyName>
+    <RootNamespace>TraderDashBridge</RootNamespace>
+    <ApplicationIcon>wt.ico</ApplicationIcon>
+    <AssemblyTitle>TraderDash Bridge</AssemblyTitle>
+    <Product>TraderDash Bridge</Product>
+    <Version>3.0.0</Version>
+    <!-- `dotnet publish -c Release` yields one framework-dependent exe... -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <!-- ...which lands here, next to this csproj, ready to double-click. -->
+  <Target Name="CopyExeToProjectRoot" AfterTargets="Publish">
+    <Copy SourceFiles="$(PublishDir)$(AssemblyName).exe" DestinationFolder="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <ItemGroup>
+    <!-- WPF projects drop System.IO from the implicit usings; restore it. -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Win32_Process command-line inspection for preflight cleanup of legacy ruby/powershell leftovers. -->
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="wt.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

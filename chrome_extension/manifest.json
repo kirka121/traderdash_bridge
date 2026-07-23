@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "TraderDash Bridge",
+  "version": "2.0",
+  "description": "Loads the symbol from your chosen Day Trade Dash link colour into your order-execution app via a local helper.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatroom.warriortrading.com/*",
+        "https://www.warriortrading.com/dashboard*",
+        "https://www.warriortrading.com/chat-room-access*",
+        "https://www.warriortrading.com/no-access*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr+GKbnT8uT/4GGqcAtZqkr5rZAK4nhvwNYZL3YY5mrQ367URlJGuu4m72q/XZLwlOn77R4ajL9uvKOM73NZBakMtbOf5OYiateuLrzg+lSyE9186mSYrcwJ8Itz1HilbxGRMraxMBl0AO1vhqAdk3s1qRLbqSVYw++ziLPcKx9kPbXFLSgOJ1/U8IlMGscIvdmBpPMg0uyU0U3YiiZOII075dTjq+ykKSd+dxN2Yt5UVI46acktNu/jDeYRwEUGyLo7ia71sgyd5D3AcJvRSXfTo+2LuYKhnffsH16KEbeQGF64KROyQhKyBl9OUD9xPwcI3QWMWrYArYHopvrTnOwIDAQAB"
+}
