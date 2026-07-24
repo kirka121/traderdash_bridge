@@ -19,7 +19,7 @@ application with no console window. No Ruby, no PowerShell, no helper scripts.
 | Folder | Contents |
 |--------|----------|
 | [`windows/`](windows/) | The C# app (sources + build instructions + published `TraderDashBridge.exe`). |
-| [`chrome_extension/`](chrome_extension/) | The Chrome extension (MV3): entry-gate automation, coloured HUD/picker, symbol watcher. `store_package/` is the Chrome Web Store copy. |
+| [`chrome_extension/`](chrome_extension/) | The Chrome extension (MV3): entry-gate automation, coloured HUD/picker, symbol watcher. Published on the [Chrome Web Store](https://chromewebstore.google.com/detail/traderdash-bridge/flifmbogfmhhiihgmahmipeifnaclmkc); `store_package/` is the store upload copy. |
 
 ## What the morning launch does
 
@@ -64,13 +64,22 @@ chosen color, the HUD says "no linked quote".)
 The extension is **completely dormant unless `TraderDashBridge.exe` is running** —
 open Warrior Trading without it and nothing is clicked or watched.
 
-## First-time setup (once)
+## First-time setup — automatic
 
-1. Open `chrome://extensions` in Chrome and turn on **Developer mode** (top-right).
-2. Click **Load unpacked** and select this repo's `chrome_extension` folder
-   (the status window's **Set up extension** button copies the path to your
-   clipboard and shows these steps).
-3. Reload Trader Dash — the HUD appears bottom-left.
+The extension is published on the
+[Chrome Web Store](https://chromewebstore.google.com/detail/traderdash-bridge/flifmbogfmhhiihgmahmipeifnaclmkc).
+When `TraderDashBridge.exe` starts and no copy of the extension is present, it
+registers the extension for install (Chrome's official installer mechanism —
+no admin rights needed). At Chrome's next restart the extension is added
+automatically; Chrome asks **once** to enable it, and from then on updates come
+from the store silently.
+
+Fallback: the status window's **Set up extension** button opens the store page
+in your existing browser window — one click on **Add to Chrome** finishes it.
+
+Developers can instead load `chrome_extension/` unpacked (`chrome://extensions`
+→ Developer mode → Load unpacked); the app never double-installs the store
+copy while any copy is present.
 
 ## Configuration / toggles
 

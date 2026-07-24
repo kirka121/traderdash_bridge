@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TraderDash Bridge",
-  "version": "2.0",
+  "version": "2.1",
   "description": "Loads the symbol from your chosen Day Trade Dash link colour into your order-execution app via a local helper.",
   "icons": {
     "16": "icons/icon16.png",

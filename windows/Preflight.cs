@@ -47,7 +47,7 @@ public static class Preflight
             if (key is null) return;
             foreach (var name in key.GetValueNames())
             {
-                if (key.GetValue(name)?.ToString()?.Contains(BridgeServer.ExtId) != true) continue;
+                if (key.GetValue(name)?.ToString()?.Contains(BridgeServer.DevExtId) != true) continue;
                 key.DeleteValue(name, throwOnMissingValue: false);
                 Log.Info("Removed legacy Chrome force-install policy (extension is loaded unpacked now).");
             }

@@ -29,6 +29,11 @@ internal static class Program
             Log.Info("TraderDash Bridge - starting your trading setup");
             Preflight.Cleanup();
 
+            // Hands-free extension install: register the Web Store build if no
+            // copy is present (prefs scan is a few MB of file reads - keep it
+            // off the launch path).
+            Task.Run(ExtensionInstaller.EnsureRegistered);
+
             if (Launcher.LaunchZeroProEnabled) Launcher.LaunchZeroPro();
 
             // Background watcher that presses ZeroPro's login CONNECT button once

@@ -54,7 +54,11 @@ public static class ChromeProbe
         catch { return false; }
     }
 
-    public static bool IsExtensionInstalled()
+    /// <summary>Any copy of our extension - the Web Store build or the unpacked dev copy.</summary>
+    public static bool IsExtensionInstalled() =>
+        IsExtensionInstalled(BridgeServer.StoreExtId) || IsExtensionInstalled(BridgeServer.DevExtId);
+
+    public static bool IsExtensionInstalled(string extId)
     {
         try
         {
@@ -72,7 +76,7 @@ public static class ChromeProbe
                     try
                     {
                         var path = Path.Combine(profile, pref);
-                        if (File.Exists(path) && EntryLooksInstalled(File.ReadAllText(path)))
+                        if (File.Exists(path) && EntryLooksInstalled(File.ReadAllText(path), extId))
                             return true;
                     }
                     catch { /* locked mid-write - try next */ }
@@ -90,9 +94,9 @@ public static class ChromeProbe
     /// object (permissions, install time, ...) - measured 1.2 KB in practice,
     /// exactly {} when uninstalled - so any non-trivial object means installed.
     /// </summary>
-    private static bool EntryLooksInstalled(string json)
+    private static bool EntryLooksInstalled(string json, string extId)
     {
-        var key = $"\"{BridgeServer.ExtId}\":{{";
+        var key = $"\"{extId}\":{{";
         var i = json.IndexOf(key, StringComparison.Ordinal);
         if (i < 0) return false;
 

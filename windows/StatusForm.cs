@@ -30,7 +30,6 @@ public sealed class StatusForm : Form
     };
 
     private readonly BridgeServer _server;
-    private readonly string _extDir;
     private readonly Label _valBridge;
     private readonly Label _valExt;
     private readonly Label _valDash;
@@ -48,14 +47,6 @@ public sealed class StatusForm : Form
     public StatusForm(BridgeServer server, Icon icon)
     {
         _server = server;
-        // Extension source folder: 'extension' next to the exe when shipped,
-        // else the repo's chrome_extension folder during development.
-        _extDir = Path.Combine(AppContext.BaseDirectory, "extension");
-        if (!Directory.Exists(_extDir))
-        {
-            var repoExt = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "chrome_extension"));
-            if (Directory.Exists(repoExt)) _extDir = repoExt;
-        }
 
         SuspendLayout();
 
@@ -203,10 +194,18 @@ public sealed class StatusForm : Form
         // pinging us. Off the UI thread - UIA scans can be slow.
         var probe = new Thread(() =>
         {
+            var warnedDup = false;
             while (!IsDisposed)
             {
                 _dashTabSeen = _server.DashOnline || ChromeProbe.IsDashTabOpen();
-                _extInstalled = ChromeProbe.IsExtensionInstalled();
+                var store = ChromeProbe.IsExtensionInstalled(BridgeServer.StoreExtId);
+                var dev = ChromeProbe.IsExtensionInstalled(BridgeServer.DevExtId);
+                _extInstalled = store || dev;
+                if (store && dev && !warnedDup)
+                {
+                    warnedDup = true;
+                    Log.Info("!! Both the Web Store and the unpacked dev copies of the extension are installed - remove one, or the HUD shows twice.");
+                }
                 Thread.Sleep(4000);
             }
         }) { IsBackground = true, Name = "chrome-probe" };
@@ -307,20 +306,21 @@ public sealed class StatusForm : Form
         }
     }
 
+    /// <summary>
+    /// Opens the extension's Chrome Web Store page (a tab in the existing
+    /// browser window) - one click on "Add to Chrome" finishes the setup.
+    /// Normally not needed: the app registers the extension for automatic
+    /// install when it's missing; this button is the fallback.
+    /// </summary>
     private void ShowInstallHelp()
     {
-        var copied = false;
-        if (Directory.Exists(_extDir))
+        try
         {
-            try { Clipboard.SetText(_extDir); copied = true; } catch { /* clipboard busy */ }
+            Process.Start(new ProcessStartInfo(ExtensionInstaller.StoreUrl) { UseShellExecute = true });
         }
-        var msg = "Install the extension (one time, ~20 seconds):\r\n\r\n" +
-                  "1) In your Chrome window, open a new tab and go to  chrome://extensions\r\n" +
-                  "2) Turn ON 'Developer mode' (top-right).\r\n" +
-                  "3) Click 'Load unpacked'.\r\n" +
-                  $"4) In the folder picker, paste this path{(copied ? " (it's on your clipboard)" : "")} and click Select Folder:\r\n" +
-                  $"       {_extDir}\r\n\r\n" +
-                  "Then reload Trader Dash.";
-        MessageBox.Show(this, msg, "Set up extension");
+        catch (Exception e)
+        {
+            Log.Info($"!! could not open the Web Store page: {e.Message}");
+        }
     }
 }

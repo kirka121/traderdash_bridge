@@ -3,30 +3,27 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
-using Microsoft.Win32;
 
 namespace TraderDashBridge;
 
 /// <summary>
-/// Tiny loopback HTTP server the Chrome extension talks to. Wire-compatible
-/// with the original Ruby bridge: GET /sym?s=TICKER loads a symbol into
-/// ZeroPro, plus status/log/health endpoints and the self-hosted extension
-/// update feed. Loopback only - never exposed to the network.
+/// Tiny loopback HTTP server the Chrome extension talks to. GET /sym?s=TICKER
+/// loads a symbol into ZeroPro, plus alive/status/log/health endpoints.
+/// Loopback only - never exposed to the network.
 /// </summary>
 public sealed class BridgeServer
 {
     public const string Host = "127.0.0.1";
     public const int Port = 39871;
 
-    // Extension identity (derived from the pinned manifest key). Also used by
-    // ChromeProbe's is-it-installed check and the self-hosted update feed.
-    public const string ExtId = "hljakpmhpbpkpbigamdbehejaebgpomi";
-    private const string ExtVersion = "2.0";                          // must match extension/manifest.json
+    // Extension identities: the published Chrome Web Store build, and the
+    // unpacked dev copy (id pinned by the manifest "key" field).
+    public const string StoreExtId = "flifmbogfmhhiihgmahmipeifnaclmkc";
+    public const string DevExtId = "hljakpmhpbpkpbigamdbehejaebgpomi";
 
     private static readonly Regex SymbolRe = new(@"\A[A-Z][A-Z0-9.\-]{0,9}\z", RegexOptions.Compiled);
 
     private readonly ZeroProWorker _worker;
-    private readonly string _crxPath;
     private TcpListener? _listener;
     private volatile bool _stopping;
     private volatile bool _running;
@@ -44,7 +41,6 @@ public sealed class BridgeServer
     public BridgeServer(ZeroProWorker worker)
     {
         _worker = worker;
-        _crxPath = Path.Combine(AppContext.BaseDirectory, "extension.crx");
     }
 
     public string? LastSymbol { get { lock (_sync) return _lastSymbol; } }
@@ -186,12 +182,6 @@ public sealed class BridgeServer
                 Respond(stream, 200, "bye");
                 Task.Run(() => { Thread.Sleep(200); ShutdownRequested?.Invoke(); });
                 break;
-            case "/update.xml":
-                RespondRaw(stream, "application/xml; charset=utf-8", Encoding.UTF8.GetBytes(UpdateXml()));
-                break;
-            case "/extension.crx":
-                ServeCrx(stream);
-                break;
             case "/":
                 Respond(stream, 200, "ZeroPro Symbol Bridge is running.\nGET /sym?s=TICKER to load a symbol.");
                 break;
@@ -296,42 +286,7 @@ public sealed class BridgeServer
         }
         var dash = DashOnline ? "connected" : "not detected";
         var ext = ExtOnline ? "online" : "offline";
-        return $"{{\"worker\":\"ready\",\"dash\":\"{dash}\",\"ext\":\"{ext}\",\"color\":\"{color}\",\"symbol\":\"{sym}\",\"policy\":{(IsPolicySet() ? "true" : "false")}}}";
-    }
-
-    /// <summary>Chrome Omaha update manifest pointing at our self-hosted crx.</summary>
-    private static string UpdateXml() =>
-        "<?xml version='1.0' encoding='UTF-8'?>\n" +
-        "<gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>\n" +
-        $"  <app appid='{ExtId}'>\n" +
-        $"    <updatecheck codebase='http://{Host}:{Port}/extension.crx' version='{ExtVersion}' />\n" +
-        "  </app>\n</gupdate>\n";
-
-    private void ServeCrx(Stream stream)
-    {
-        try
-        {
-            var body = File.ReadAllBytes(_crxPath);
-            RespondRaw(stream, "application/x-chrome-extension", body);
-        }
-        catch
-        {
-            Respond(stream, 404, "crx not found");
-        }
-    }
-
-    /// <summary>Is our force-install policy present in the registry?</summary>
-    public static bool IsPolicySet()
-    {
-        try
-        {
-            using var reg = Registry.CurrentUser.OpenSubKey(@"Software\Policies\Google\Chrome\ExtensionInstallForcelist");
-            if (reg is null) return false;
-            foreach (var name in reg.GetValueNames())
-                if (reg.GetValue(name)?.ToString()?.Contains(ExtId) == true) return true;
-        }
-        catch { /* no registry access */ }
-        return false;
+        return $"{{\"worker\":\"ready\",\"dash\":\"{dash}\",\"ext\":\"{ext}\",\"color\":\"{color}\",\"symbol\":\"{sym}\"}}";
     }
 
     private static void RespondJson(Stream stream, string body)
@@ -344,16 +299,6 @@ public sealed class BridgeServer
                    "Connection: close\r\n\r\n";
         stream.Write(Encoding.ASCII.GetBytes(head));
         stream.Write(bytes);
-    }
-
-    private static void RespondRaw(Stream stream, string contentType, byte[] body)
-    {
-        var head = "HTTP/1.1 200 OK\r\n" +
-                   $"Content-Type: {contentType}\r\n" +
-                   $"Content-Length: {body.Length}\r\n" +
-                   "Connection: close\r\n\r\n";
-        stream.Write(Encoding.ASCII.GetBytes(head));
-        stream.Write(body);
     }
 
     private static void Respond(Stream stream, int code, string body)
